@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Key Catchers</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            height: 100vh;
+            max-height: 700px;
+            background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 15px;
+            color: white;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            z-index: 10;
+            pointer-events: none;
+        }
+        #score {
+            font-size: 28px;
+            text-align: center;
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+        #keysCounter {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .keyCount {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 13px;
+            background: rgba(0,0,0,0.5);
+            padding: 4px 8px;
+            border-radius: 12px;
+            min-width: 45px;
+        }
+        .keyIcon {
+            width: 14px;
+            height: 14px;
+            border-radius: 2px;
+        }
+        #activeEffects {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 0 15px;
+            pointer-events: none;
+        }
+        .effectIndicator {
+            background: rgba(0,0,0,0.7);
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            display: none;
+            z-index: 20;
+            border: 3px solid #ffd700;
+            max-width: 90%;
+        }
+        #gameOver h1 {
+            color: #ff6b6b;
+            font-size: 36px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px #ff6b6b;
+        }
+        #gameOver p {
+            color: white;
+            font-size: 20px;
+            margin: 10px 0;
+        }
+        #finalKeysStats {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        #restartBtn {
+            margin-top: 20px;
+            padding: 15px 40px;
+            font-size: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+            pointer-events: all;
+        }
+        #restartBtn:hover {
+            transform: scale(1.1);
+        }
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 30;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        #startScreen h1 {
+            font-size: 48px;
+            color: #ffd700;
+            text-shadow: 0 0 30px #ffd700;
+            margin-bottom: 20px;
+        }
+        #startScreen p {
+            color: white;
+            font-size: 16px;
+            margin: 8px 20px;
+            text-align: center;
+        }
+        .bonusInfo {
+            background: rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 10px;
+            margin: 5px 0;
+            font-size: 14px;
+        }
+        .difficultyButtons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .difficultyBtn {
+            padding: 15px 30px;
+            font-size: 18px;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            min-width: 120px;
+        }
+        .difficultyBtn:hover {
+            transform: scale(1.1);
+        }
+        .easyBtn {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+        .mediumBtn {
+            background: linear-gradient(135deg, #FF9800 0%, #F57C00 100%);
+            box-shadow: 0 5px 15px rgba(255, 152, 0, 0.4);
+        }
+        .hardBtn {
+            background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+            box-shadow: 0 5px 15px rgba(244, 67, 54, 0.4);
+        }
+        #startBtn {
+            margin-top: 30px;
+            padding: 20px 50px;
+            font-size: 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+        #startBtn:hover {
+            transform: scale(1.1);
+        }
+        .key-icon {
+            display: inline-block;
+            font-size: 30px;
+            animation: float 2s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="ui">
+            <div id="score">0</div>
+            <div id="keysCounter">
+                <div class="keyCount">
+                    <div class="keyIcon" style="background: #FFD700; box-shadow: 0 0 10px #FFD700;"></div>
+                    <span id="goldKeys">0</span>
+                </div>
+                <div class="keyCount">
+                    <div class="keyIcon" style="background: #4ECDC4; box-shadow: 0 0 10px #4ECDC4;"></div>
+                    <span id="cyanKeys">0</span>
+                </div>
+                <div class="keyCount">
+                    <div class="keyIcon" style="background: #FF6B6B; box-shadow: 0 0 10px #FF6B6B;"></div>
+                    <span id="redKeys">0</span>
+                </div>
+                <div class="keyCount">
+                    <div class="keyIcon" style="background: #95E1D3; box-shadow: 0 0 10px #95E1D3;"></div>
+                    <span id="mintKeys">0</span>
+                </div>
+                <div class="keyCount">
+                    <div class="keyIcon" style="background: #A78BFA; box-shadow: 0 0 10px #A78BFA;"></div>
+                    <span id="purpleKeys">0</span>
+                </div>
+            </div>
+        </div>
+        
+        <div id="activeEffects"></div>
+        
+        <div id="gameOver">
+            <h1>GAME OVER</h1>
+            <p>Очки: <span id="finalScore">0</span></p>
+            <div id="finalKeysStats"></div>
+            <button id="restartBtn">Играть снова</button>
+        </div>
+
+        <div id="startScreen">
+            <h1>KEY CATCHERS</h1>
+            <p class="key-icon">🗝️</p>
+            <p>Лови падающие ключи разных цветов!</p>
+            <p>Избегай циркулярных пил!</p>
+            <p><strong>Управление:</strong></p>
+            <p>← → - движение | SPACE - выстрел (когда активен)</p>
+            <p>или касание экрана</p>
+            
+            <p style="margin-top: 20px;"><strong>🎁 БОНУСЫ за 15 ключей:</strong></p>
+            <div class="bonusInfo">🟡 Золотой: Щит (1 защита от пилы)</div>
+            <div class="bonusInfo">🔴 Красный: Бластер (5 сек стрельбы)</div>
+            <div class="bonusInfo">🔵 Синий: Замедление (5 сек)</div>
+            <div class="bonusInfo">🟢 Мятный: Магнит (5 сек притяжения)</div>
+            <div class="bonusInfo">🟣 Фиолетовый: x2 Очки (10 сек)</div>
+            
+            <p style="margin-top: 30px; font-size: 20px;"><strong>Выберите сложность:</strong></p>
+            <div class="difficultyButtons">
+                <button class="difficultyBtn easyBtn" onclick="startGame('easy')">
+                    😊 ЛЕГКО<br>
+                    <small style="font-size: 12px;">Медленнее, меньше пил</small>
+                </button>
+                <button class="difficultyBtn mediumBtn" onclick="startGame('medium')">
+                    😐 СРЕДНЕ<br>
+                    <small style="font-size: 12px;">Сбалансированно</small>
+                </button>
+                <button class="difficultyBtn hardBtn" onclick="startGame('hard')">
+                    😈 СЛОЖНО<br>
+                    <small style="font-size: 12px;">Быстрее, больше пил!</small>
+                </button>
+            </div>
+            
+            <button id="startBtn">НАЧАТЬ ИГРУ</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = 400;
+        canvas.height = 700;
+
+        // Игровые переменные
+        let gameRunning = false;
+        let score = 0;
+        let difficulty = 'medium'; // easy, medium, hard
+        let difficultySettings = {
+            easy: { speed: 1.5, sawRate: 120, speedIncrease: 0.2, sawRateDecrease: 3 },
+            medium: { speed: 2, sawRate: 100, speedIncrease: 0.3, sawRateDecrease: 5 },
+            hard: { speed: 2.8, sawRate: 70, speedIncrease: 0.4, sawRateDecrease: 7 }
+        };
+        let keysCollected = {
+            gold: 0,
+            cyan: 0,
+            red: 0,
+            mint: 0,
+            purple: 0
+        };
+        let gameSpeed = 2;
+        let frameCount = 0;
+        let sawSpawnRate = 100;
+
+        // Игрок
+        const player = {
+            x: canvas.width / 2 - 25,
+            y: canvas.height - 100,
+            width: 50,
+            height: 60,
+            speed: 8,
+            dx: 0
+        };
+
+        // Массивы объектов
+        let keys = [];
+        let obstacles = [];
+        let particles = [];
+        let powerUps = [];
+        let projectiles = [];
+
+        // Активные эффекты
+        let activeEffects = {
+            shield: false,
+            blaster: 0,
+            slowmo: 0,
+            magnet: 0,
+            doublePoints: 0
+        };
+
+        // Пороги для бонусов
+        let bonusThresholds = {
+            gold: 15,
+            cyan: 15,
+            red: 15,
+            mint: 15,
+            purple: 15
+        };
+
+        // Цвета ключей
+        const keyColors = [
+            {color: '#FFD700', glow: '#FFA500', score: 10, id: 'gold', bonus: 'shield'},
+            {color: '#4ECDC4', glow: '#00CED1', score: 15, id: 'cyan', bonus: 'slowmo'},
+            {color: '#FF6B6B', glow: '#FF0000', score: 20, id: 'red', bonus: 'blaster'},
+            {color: '#95E1D3', glow: '#00FF7F', score: 25, id: 'mint', bonus: 'magnet'},
+            {color: '#A78BFA', glow: '#8B5CF6', score: 30, id: 'purple', bonus: 'doublePoints'}
+        ];
+
+        // Создание ключа
+        function createKey() {
+            const keyType = keyColors[Math.floor(Math.random() * keyColors.length)];
+            keys.push({
+                x: Math.random() * (canvas.width - 35),
+                y: -35,
+                width: 35,
+                height: 35,
+                speed: gameSpeed + Math.random() * 2,
+                rotation: Math.random() * Math.PI * 2,
+                rotationSpeed: (Math.random() - 0.5) * 0.1,
+                color: keyType.color,
+                glow: keyType.glow,
+                scoreValue: keyType.score,
+                id: keyType.id
+            });
+        }
+
+        // Создание препятствия
+        function createObstacle() {
+            obstacles.push({
+                x: Math.random() * (canvas.width - 50),
+                y: -50,
+                width: 50,
+                height: 50,
+                speed: gameSpeed + 1,
+                rotation: 0
+            });
+        }
+
+        // Создание бонуса
+        function createPowerUp(x, y, type, color) {
+            powerUps.push({
+                x: x,
+                y: y,
+                width: 40,
+                height: 40,
+                speed: 2,
+                type: type,
+                color: color,
+                pulse: 0
+            });
+        }
+
+        // Создание снаряда
+        function createProjectile() {
+            projectiles.push({
+                x: player.x + player.width / 2 - 3,
+                y: player.y,
+                width: 6,
+                height: 15,
+                speed: 10
+            });
+        }
+
+        // Создание частиц
+        function createParticles(x, y, color, count = 15) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8,
+                    life: 1,
+                    color: color
+                });
+            }
+        }
+
+        // Обновление счетчиков
+        function updateKeyCounters() {
+            document.getElementById('goldKeys').textContent = keysCollected.gold;
+            document.getElementById('cyanKeys').textContent = keysCollected.cyan;
+            document.getElementById('redKeys').textContent = keysCollected.red;
+            document.getElementById('mintKeys').textContent = keysCollected.mint;
+            document.getElementById('purpleKeys').textContent = keysCollected.purple;
+        }
+
+        // Обновление индикаторов эффектов
+        function updateEffectsDisplay() {
+            const container = document.getElementById('activeEffects');
+            container.innerHTML = '';
+            
+            if (activeEffects.shield) {
+                container.innerHTML += '<div class="effectIndicator" style="border: 2px solid #FFD700;">🛡️ Щит</div>';
+            }
+            if (activeEffects.blaster > 0) {
+                container.innerHTML += `<div class="effectIndicator" style="border: 2px solid #FF6B6B;">🔫 Бластер ${Math.ceil(activeEffects.blaster/60)}s</div>`;
+            }
+            if (activeEffects.slowmo > 0) {
+                container.innerHTML += `<div class="effectIndicator" style="border: 2px solid #4ECDC4;">⏱️ Замедление ${Math.ceil(activeEffects.slowmo/60)}s</div>`;
+            }
+            if (activeEffects.magnet > 0) {
+                container.innerHTML += `<div class="effectIndicator" style="border: 2px solid #95E1D3;">🧲 Магнит ${Math.ceil(activeEffects.magnet/60)}s</div>`;
+            }
+            if (activeEffects.doublePoints > 0) {
+                container.innerHTML += `<div class="effectIndicator" style="border: 2px solid #A78BFA;">✨ x2 Очки ${Math.ceil(activeEffects.doublePoints/60)}s</div>`;
+            }
+        }
+
+        // Применение бонуса
+        function applyBonus(type) {
+            switch(type) {
+                case 'shield':
+                    activeEffects.shield = true;
+                    break;
+                case 'blaster':
+                    activeEffects.blaster = 300; // 5 секунд
+                    break;
+                case 'slowmo':
+                    activeEffects.slowmo = 300;
+                    break;
+                case 'magnet':
+                    activeEffects.magnet = 300;
+                    break;
+                case 'doublePoints':
+                    activeEffects.doublePoints = 600; // 10 секунд
+                    break;
+            }
+            updateEffectsDisplay();
+        }
+
+        // Рисование игрока
+        function drawPlayer() {
+            ctx.save();
+            ctx.translate(player.x + player.width/2, player.y + player.height/2);
+            
+            // Щит
+            if (activeEffects.shield) {
+                ctx.strokeStyle = '#FFD700';
+                ctx.lineWidth = 3;
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = '#FFD700';
+                ctx.beginPath();
+                ctx.arc(0, 0, player.width/2 + 10, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            
+            // Цвета персонажа
+            const bodyColor = activeEffects.doublePoints > 0 ? '#A78BFA' : '#4ECDC4';
+            const glowColor = activeEffects.doublePoints > 0 ? '#A78BFA' : '#4ECDC4';
+            
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = glowColor;
+            
+            // Основное тело (прямоугольник)
+            ctx.fillStyle = bodyColor;
+            ctx.fillRect(-player.width/2 + 5, -player.height/2 + 10, player.width - 10, player.height - 15);
+            
+            // Голова
+            ctx.fillRect(-player.width/2 + 10, -player.height/2, player.width - 20, 15);
+            
+            // Антенна
+            ctx.strokeStyle = bodyColor;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, -player.height/2);
+            ctx.lineTo(0, -player.height/2 - 8);
+            ctx.stroke();
+            
+            ctx.fillStyle = '#FF6B6B';
+            ctx.beginPath();
+            ctx.arc(0, -player.height/2 - 8, 4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Глаза (светящиеся)
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#00FFFF';
+            ctx.fillStyle = '#00FFFF';
+            ctx.fillRect(-12, -player.height/2 + 4, 6, 6);
+            ctx.fillRect(6, -player.height/2 + 4, 6, 6);
+            
+            // Рот
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.shadowBlur = 0;
+            ctx.beginPath();
+            ctx.moveTo(-8, -player.height/2 + 12);
+            ctx.lineTo(8, -player.height/2 + 12);
+            ctx.stroke();
+            
+            // Руки
+            ctx.fillStyle = bodyColor;
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = glowColor;
+            ctx.fillRect(-player.width/2, -player.height/2 + 15, 5, 20);
+            ctx.fillRect(player.width/2 - 5, -player.height/2 + 15, 5, 20);
+            
+            // Ноги
+            ctx.fillRect(-player.width/2 + 10, player.height/2 - 5, 8, 8);
+            ctx.fillRect(player.width/2 - 18, player.height/2 - 5, 8, 8);
+            
+            // Детали на теле
+            ctx.fillStyle = 'rgba(255,255,255,0.3)';
+            ctx.shadowBlur = 0;
+            ctx.fillRect(-player.width/2 + 12, -player.height/2 + 20, player.width - 24, 3);
+            ctx.fillRect(-player.width/2 + 12, -player.height/2 + 30, player.width - 24, 3);
+            
+            // Оружие если активен бластер
+            if (activeEffects.blaster > 0) {
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = '#FF6B6B';
+                ctx.fillStyle = '#FF6B6B';
+                ctx.fillRect(player.width/2 - 8, -player.height/2 + 15, 8, 15);
+                
+                ctx.fillStyle = '#8B0000';
+                ctx.shadowBlur = 0;
+                ctx.fillRect(player.width/2 - 6, -player.height/2 + 12, 4, 5);
+            }
+            
+            ctx.restore();
+        }
+
+        // Рисование ключа
+        function drawKey(key) {
+            ctx.save();
+            ctx.translate(key.x + key.width/2, key.y + key.height/2);
+            ctx.rotate(key.rotation);
+            
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = key.glow;
+            
+            const size = key.width;
+            
+            ctx.fillStyle = key.color;
+            ctx.beginPath();
+            ctx.arc(-size * 0.25, 0, size * 0.22, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.beginPath();
+            ctx.arc(-size * 0.25, 0, size * 0.1, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = key.color;
+            ctx.fillRect(-size * 0.05, -size * 0.08, size * 0.55, size * 0.16);
+            
+            ctx.fillRect(size * 0.35, -size * 0.08, size * 0.08, size * 0.25);
+            ctx.fillRect(size * 0.25, -size * 0.08, size * 0.08, size * 0.2);
+            ctx.fillRect(size * 0.15, -size * 0.08, size * 0.08, size * 0.28);
+            
+            ctx.fillStyle = 'rgba(255,255,255,0.4)';
+            ctx.fillRect(-size * 0.05, -size * 0.04, size * 0.4, size * 0.04);
+            
+            ctx.restore();
+        }
+
+        // Рисование бензопилы
+        function drawObstacle(obs) {
+            ctx.save();
+            ctx.translate(obs.x + obs.width/2, obs.y + obs.height/2);
+            ctx.rotate(obs.rotation);
+            
+            const radius = obs.width / 2;
+            
+            ctx.shadowBlur = 25;
+            ctx.shadowColor = '#FF0000';
+            
+            ctx.fillStyle = '#8B0000';
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#2a2a2a';
+            ctx.beginPath();
+            ctx.arc(0, 0, radius * 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#FF6B6B';
+            const teeth = 16;
+            for (let i = 0; i < teeth; i++) {
+                const angle = (Math.PI * 2 / teeth) * i;
+                const angle2 = (Math.PI * 2 / teeth) * (i + 0.3);
+                const angle3 = (Math.PI * 2 / teeth) * (i + 0.7);
+                
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(angle) * radius * 0.7, Math.sin(angle) * radius * 0.7);
+                ctx.lineTo(Math.cos(angle2) * radius * 1.1, Math.sin(angle2) * radius * 1.1);
+                ctx.lineTo(Math.cos(angle3) * radius * 0.7, Math.sin(angle3) * radius * 0.7);
+                ctx.closePath();
+                ctx.fill();
+            }
+            
+            ctx.strokeStyle = 'rgba(255,100,100,0.6)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius * 0.85, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            ctx.strokeStyle = '#555';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 8; i++) {
+                const angle = (Math.PI / 4) * i;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(Math.cos(angle) * radius * 0.25, Math.sin(angle) * radius * 0.25);
+                ctx.stroke();
+            }
+            
+            ctx.restore();
+        }
+
+        // Рисование бонуса
+        function drawPowerUp(powerUp) {
+            ctx.save();
+            ctx.translate(powerUp.x + powerUp.width/2, powerUp.y + powerUp.height/2);
+            
+            powerUp.pulse += 0.1;
+            const scale = 1 + Math.sin(powerUp.pulse) * 0.1;
+            ctx.scale(scale, scale);
+            
+            ctx.shadowBlur = 25;
+            ctx.shadowColor = powerUp.color;
+            
+            // Фон бонуса
+            ctx.fillStyle = powerUp.color;
+            ctx.globalAlpha = 0.3;
+            ctx.beginPath();
+            ctx.arc(0, 0, powerUp.width/2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.globalAlpha = 1;
+            
+            // Иконки бонусов
+            ctx.font = 'bold 24px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = 'white';
+            
+            const icons = {
+                shield: '🛡️',
+                blaster: '🔫',
+                slowmo: '⏱️',
+                magnet: '🧲',
+                doublePoints: '✨'
+            };
+            
+            ctx.fillText(icons[powerUp.type] || '?', 0, 0);
+            
+            ctx.restore();
+        }
+
+        // Рисование снаряда
+        function drawProjectile(proj) {
+            ctx.save();
+            ctx.fillStyle = '#FF6B6B';
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = '#FF0000';
+            ctx.fillRect(proj.x, proj.y, proj.width, proj.height);
+            ctx.restore();
+        }
+
+        // Рисование частиц
+        function drawParticles() {
+            particles.forEach((p, index) => {
+                ctx.save();
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = p.color;
+                ctx.fillRect(p.x, p.y, 3, 3);
+                ctx.restore();
+                
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.02;
+                
+                if (p.life <= 0) {
+                    particles.splice(index, 1);
+                }
+            });
+        }
+
+        // Проверка столкновений
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        // Обновление игры
+        function update() {
+            if (!gameRunning) return;
+
+            frameCount++;
+
+            // Движение игрока
+            player.x += player.dx;
+            if (player.x < 0) player.x = 0;
+            if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+
+            // Создание новых объектов
+            const currentSpeed = activeEffects.slowmo > 0 ? gameSpeed * 0.5 : gameSpeed;
+            
+            if (frameCount % 60 === 0) createKey();
+            if (frameCount % Math.max(40, sawSpawnRate) === 0) createObstacle();
+
+            // Увеличение скорости и сложности
+            if (frameCount % 300 === 0) {
+                const settings = difficultySettings[difficulty];
+                gameSpeed += settings.speedIncrease;
+                sawSpawnRate = Math.max(30, sawSpawnRate - settings.sawRateDecrease);
+            }
+
+            // Обновление таймеров эффектов
+            if (activeEffects.blaster > 0) activeEffects.blaster--;
+            if (activeEffects.slowmo > 0) activeEffects.slowmo--;
+            if (activeEffects.magnet > 0) activeEffects.magnet--;
+            if (activeEffects.doublePoints > 0) activeEffects.doublePoints--;
+            updateEffectsDisplay();
+
+            // Обновление ключей
+            keys.forEach((key, index) => {
+                const keySpeed = activeEffects.slowmo > 0 ? key.speed * 0.5 : key.speed;
+                key.y += keySpeed;
+                key.rotation += key.rotationSpeed;
+
+                // Эффект магнита
+                if (activeEffects.magnet > 0) {
+                    const dx = (player.x + player.width/2) - (key.x + key.width/2);
+                    const dy = (player.y + player.height/2) - (key.y + key.height/2);
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    if (dist < 150) {
+                        key.x += dx * 0.08;
+                        key.y += dy * 0.08;
+                    }
+                }
+
+                // Проверка сбора ключа
+                if (checkCollision(player, key)) {
+                    const points = activeEffects.doublePoints > 0 ? key.scoreValue * 2 : key.scoreValue;
+                    score += points;
+                    keysCollected[key.id]++;
+                    
+                    // Проверка порога для бонуса
+                    if (keysCollected[key.id] === bonusThresholds[key.id]) {
+                        const keyType = keyColors.find(k => k.id === key.id);
+                        createPowerUp(key.x, key.y, keyType.bonus, keyType.color);
+                        bonusThresholds[key.id] += 15; // Следующий бонус через 15 ключей
+                    }
+                    
+                    createParticles(key.x + key.width/2, key.y + key.height/2, key.color);
+                    keys.splice(index, 1);
+                    document.getElementById('score').textContent = score;
+                    updateKeyCounters();
+                }
+
+                if (key.y > canvas.height) {
+                    keys.splice(index, 1);
+                }
+            });
+
+            // Обновление бонусов
+            powerUps.forEach((powerUp, index) => {
+                powerUp.y += powerUp.speed;
+
+                if (checkCollision(player, powerUp)) {
+                    applyBonus(powerUp.type);
+                    createParticles(powerUp.x + powerUp.width/2, powerUp.y + powerUp.height/2, powerUp.color, 30);
+                    powerUps.splice(index, 1);
+                }
+
+                if (powerUp.y > canvas.height) {
+                    powerUps.splice(index, 1);
+                }
+            });
+
+            // Обновление снарядов
+            projectiles.forEach((proj, index) => {
+                proj.y -= proj.speed;
+
+                // Проверка попадания в препятствие
+                obstacles.forEach((obs, obsIndex) => {
+                    if (checkCollision(proj, obs)) {
+                        createParticles(obs.x + obs.width/2, obs.y + obs.height/2, '#FF0000', 25);
+                        obstacles.splice(obsIndex, 1);
+                        projectiles.splice(index, 1);
+                        score += 50;
+                        document.getElementById('score').textContent = score;
+                    }
+                });
+
+                // Проверка попадания в ключ
+                keys.forEach((key, keyIndex) => {
+                    if (checkCollision(proj, key)) {
+                        createParticles(key.x + key.width/2, key.y + key.height/2, key.color, 20);
+                        keys.splice(keyIndex, 1);
+                        projectiles.splice(index, 1);
+                    }
+                });
+
+                if (proj.y < -20) {
+                    projectiles.splice(index, 1);
+                }
+            });
+
+            // Обновление препятствий
+            obstacles.forEach((obs, index) => {
+                const obsSpeed = activeEffects.slowmo > 0 ? obs.speed * 0.5 : obs.speed;
+                obs.y += obsSpeed;
+                obs.rotation += 0.2;
+
+                // Проверка столкновения
+                if (checkCollision(player, obs)) {
+                    if (activeEffects.shield) {
+                        activeEffects.shield = false;
+                        createParticles(obs.x + obs.width/2, obs.y + obs.height/2, '#FFD700', 30);
+                        obstacles.splice(index, 1);
+                        updateEffectsDisplay();
+                    } else {
+                        gameOver();
+                    }
+                }
+
+                if (obs.y > canvas.height) {
+                    obstacles.splice(index, 1);
+                }
+            });
+        }
+
+        // Отрисовка
+        function draw() {
+            // Фон
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#1a1a2e');
+            gradient.addColorStop(1, '#16213e');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Звезды на фоне
+            for (let i = 0; i < 50; i++) {
+                ctx.fillStyle = 'rgba(255,255,255,0.3)';
+                ctx.fillRect(
+                    (frameCount * 0.5 + i * 47) % canvas.width,
+                    (i * 31) % canvas.height,
+                    2, 2
+                );
+            }
+
+            // Объекты
+            keys.forEach(drawKey);
+            obstacles.forEach(drawObstacle);
+            powerUps.forEach(drawPowerUp);
+            projectiles.forEach(drawProjectile);
+            drawParticles();
+            drawPlayer();
+        }
+
+        // Игровой цикл
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Game Over
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = score;
+            
+            const statsHTML = `
+                <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+                    <div class="keyCount"><div class="keyIcon" style="background: #FFD700; box-shadow: 0 0 10px #FFD700;"></div><span>${keysCollected.gold}</span></div>
+                    <div class="keyCount"><div class="keyIcon" style="background: #4ECDC4; box-shadow: 0 0 10px #4ECDC4;"></div><span>${keysCollected.cyan}</span></div>
+                    <div class="keyCount"><div class="keyIcon" style="background: #FF6B6B; box-shadow: 0 0 10px #FF6B6B;"></div><span>${keysCollected.red}</span></div>
+                    <div class="keyCount"><div class="keyIcon" style="background: #95E1D3; box-shadow: 0 0 10px #95E1D3;"></div><span>${keysCollected.mint}</span></div>
+                    <div class="keyCount"><div class="keyIcon" style="background: #A78BFA; box-shadow: 0 0 10px #A78BFA;"></div><span>${keysCollected.purple}</span></div>
+                </div>
+                <p>Всего ключей: ${keysCollected.gold + keysCollected.cyan + keysCollected.red + keysCollected.mint + keysCollected.purple}</p>
+            `;
+            document.getElementById('finalKeysStats').innerHTML = statsHTML;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+
+        // Перезапуск
+        function restart() {
+            gameRunning = true;
+            score = 0;
+            keysCollected = {
+                gold: 0,
+                cyan: 0,
+                red: 0,
+                mint: 0,
+                purple: 0
+            };
+            bonusThresholds = {
+                gold: 15,
+                cyan: 15,
+                red: 15,
+                mint: 15,
+                purple: 15
+            };
+            activeEffects = {
+                shield: false,
+                blaster: 0,
+                slowmo: 0,
+                magnet: 0,
+                doublePoints: 0
+            };
+            
+            // Применяем настройки сложности
+            const settings = difficultySettings[difficulty];
+            gameSpeed = settings.speed;
+            sawSpawnRate = settings.sawRate;
+            
+            frameCount = 0;
+            keys = [];
+            obstacles = [];
+            particles = [];
+            powerUps = [];
+            projectiles = [];
+            player.x = canvas.width / 2 - 25;
+            document.getElementById('score').textContent = '0';
+            updateKeyCounters();
+            updateEffectsDisplay();
+            document.getElementById('gameOver').style.display = 'none';
+        }
+
+        // Начало игры с выбором сложности
+        function startGame(selectedDifficulty) {
+            difficulty = selectedDifficulty;
+            document.getElementById('startScreen').style.display = 'none';
+            restart();
+        }
+
+        // Управление
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') player.dx = -player.speed;
+            if (e.key === 'ArrowRight') player.dx = player.speed;
+            if (e.key === ' ' && activeEffects.blaster > 0 && gameRunning) {
+                e.preventDefault();
+                createProjectile();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') player.dx = 0;
+        });
+
+        // Touch управление
+        let touchStartX = 0;
+        let touchStartY = 0;
+        canvas.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const touchX = e.touches[0].clientX;
+            const rect = canvas.getBoundingClientRect();
+            const relativeX = ((touchX - rect.left) / rect.width) * canvas.width;
+            player.x = relativeX - player.width / 2;
+        });
+
+        canvas.addEventListener('touchend', (e) => {
+            player.dx = 0;
+            // Тап для стрельбы
+            const touchEndY = e.changedTouches[0].clientY;
+            if (Math.abs(touchEndY - touchStartY) < 10 && activeEffects.blaster > 0 && gameRunning) {
+                createProjectile();
+            }
+        });
+
+        // Кнопки
+        document.getElementById('startBtn').addEventListener('click', () => startGame('medium'));
+        document.getElementById('restartBtn').addEventListener('click', restart);
+
+        // Запуск
+        gameLoop();
+    </script>
+</body>
+  </html>
